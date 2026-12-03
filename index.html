@@ -113,6 +113,9 @@ textarea{min-height:84px;resize:vertical}
 .add-row{margin-top:10px;width:100%;padding:10px;border:1px dashed var(--ink-soft);background:transparent;color:var(--ink-soft);font-weight:600;font-size:13px;cursor:pointer}
 .add-row:hover{border-color:var(--accent);color:var(--accent)}
 
+.sub-block{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.sub-block:first-child{margin-top:0;padding-top:0;border-top:0}
+
 .photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .photo-thumb{position:relative;aspect-ratio:1;background:var(--thumb-bg);border:1px solid var(--line);overflow:hidden}
 .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -123,7 +126,7 @@ textarea{min-height:84px;resize:vertical}
 .sig-actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px;color:var(--ink-soft)}
 .link-btn{background:none;border:0;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:4px 0}
 
-.lbl-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:18px}
+.lbl-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:14px}
 .lbl-row .lbl{margin:0}
 .mic-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;background:var(--field-bg);color:var(--ink);border:1px solid var(--ink-soft);border-radius:20px;font-size:12px;font-weight:600;cursor:pointer}
 .mic-btn[data-state="listening"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -151,6 +154,7 @@ textarea{min-height:84px;resize:vertical}
 .report-plano{padding:0 16px 16px}
 .report-plano .k{display:block;font-size:10px;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:6px}
 .report-plano img{display:block;width:100%;border:1px solid var(--line)}
+.time-badge{display:inline-block;margin-top:6px;font-size:11px;color:var(--ink-soft);background:var(--field-bg);border:1px solid var(--line-soft);padding:5px 9px;border-radius:2px}
 @media (prefers-reduced-motion: reduce){.rec-dot{animation:none}}
 
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
@@ -216,14 +220,15 @@ textarea{min-height:84px;resize:vertical}
   <!-- ============ TÉCNICO ============ -->
   <div id="view-tecnico">
     <div class="banner" id="banner">
-      <div id="banner-text">Pegá tu API Key de Google Gemini para activar la traducción a lenguaje técnico de control de plagas (las estaciones dictadas ya funcionan incluso sin conexión).</div>
+      <div id="banner-text">Pegá tu API Key de Google Gemini para activar la traducción a lenguaje técnico de control de plagas.</div>
       <div class="api-row" id="api-row">
         <input type="password" id="f-apikey" placeholder="Pegá tu Gemini API Key (AIza...)">
         <button type="button" class="api-btn" id="btn-save-key">Guardar</button>
       </div>
     </div>
 
-    <div class="section open" data-section="1">
+    <!-- 01. DATOS DEL SERVICIO -->
+    <div class="section open" data-section="1" id="sec-datos">
       <button class="section-head" type="button" aria-expanded="true" aria-controls="body-1" id="head-1">
         <span class="section-left"><span class="section-num">01</span><span class="section-title">Datos del servicio</span></span>
         <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -235,28 +240,86 @@ textarea{min-height:84px;resize:vertical}
         <input type="text" id="f-direccion" placeholder="Calle, número, barrio/localidad">
         <div class="row2">
           <div><label class="lbl" for="f-fecha">Fecha</label><input type="date" id="f-fecha"></div>
-          <div><label class="lbl" for="f-tecnico">Técnico</label><input type="text" id="f-tecnico" placeholder="Nombre del técnico"></div>
+          <div><label class="lbl" for="f-hora-ini">Hora de inicio</label><input type="time" id="f-hora-ini"></div>
         </div>
-        <div class="row2">
-          <div><label class="lbl" for="f-hora-ini">Hora de inicio</label><input type="time" id="f-hora-ini" ></div>
-          <div><label class="lbl" for="f-hora-fin">Hora de fin</label><input type="time" id="f-hora-fin" ></div>
-        </div>
-        <span class="lbl" id="lbl-tipo">Tipo de servicio</span>
+        <div class="time-badge">La hora de finalización se registra automáticamente al tocar "Finalizar y generar informe".</div>
+        <label class="lbl" for="f-tecnico">Técnico</label>
+        <input type="text" id="f-tecnico" placeholder="Nombre del técnico">
+
+        <span class="lbl" id="lbl-tipo">Tipo de servicio (podés elegir uno o varios)</span>
         <div class="chip-group" id="grp-tipo" role="group" aria-labelledby="lbl-tipo">
           <button type="button" class="chip" aria-pressed="true" data-val="Preventivo">Preventivo</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Correctivo">Correctivo</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Fumigación">Fumigación</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Desratización">Desratización</button>
+          <button type="button" class="chip" aria-pressed="false" data-val="Desinsectado">Desinsectado</button>
+          <button type="button" class="chip" aria-pressed="false" data-val="Desratizado">Desratizado</button>
+          <button type="button" class="chip" aria-pressed="false" data-val="Limpieza de tanque">Limpieza de tanque</button>
+          <button type="button" class="chip" aria-pressed="false" data-val="Asepsia">Asepsia</button>
         </div>
       </div>
     </div>
 
-    <div class="section" data-section="2">
+    <!-- 02. INSPECCIÓN, NOVEDADES Y EVIDENCIA (se adapta según el servicio elegido) -->
+    <div class="section" data-section="2" id="sec-inspeccion">
       <button class="section-head" type="button" aria-expanded="false" aria-controls="body-2" id="head-2">
-        <span class="section-left"><span class="section-num">02</span><span class="section-title">Puntos de control</span></span>
+        <span class="section-left"><span class="section-num" id="num-inspeccion">02</span><span class="section-title" id="title-inspeccion">Relevamiento y novedades</span></span>
         <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
       <div class="section-body" id="body-2" role="region" aria-labelledby="head-2">
+        <div class="lbl-row" style="margin-top:0">
+          <label class="lbl" for="f-observaciones" id="lbl-observaciones">Novedades de la inspección y charla con el cliente</label>
+          <button class="mic-btn" type="button" id="mic-btn" data-state="idle"><span class="rec-dot" aria-hidden="true"></span><span id="mic-label">Dictar</span></button>
+        </div>
+        <textarea id="f-observaciones" placeholder="Dictá o escribí lo observado en el recorrido, sectores revisados y comentarios del cliente."></textarea>
+        <div class="dict-partial" id="dict-partial" aria-live="polite"></div>
+        <div class="dict-msg" id="dict-msg" role="status"></div>
+
+        <!-- Evidencia fotográfica (se habilita en Desinsectado, Desratizado, Limpieza de tanque y Asepsia) -->
+        <div class="sub-block" id="blk-fotos" hidden>
+          <span class="lbl">Evidencia fotográfica del servicio</span>
+          <div class="photo-grid" id="photo-grid">
+            <label class="photo-add" for="photo-input">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Agregar
+            </label>
+          </div>
+          <input type="file" id="photo-input" accept="image/*" multiple hidden>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03. TRATAMIENTO Y PRODUCTOS (se oculta en Limpieza de tanque; adapta plagas/productos según servicio) -->
+    <div class="section" data-section="3" id="sec-tratamiento">
+      <button class="section-head" type="button" aria-expanded="false" aria-controls="body-3" id="head-3">
+        <span class="section-left"><span class="section-num" id="num-tratamiento">03</span><span class="section-title" id="title-tratamiento">Productos y método de aplicación</span></span>
+        <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="section-body" id="body-3" role="region" aria-labelledby="head-3">
+        <!-- Plagas tratadas (visible cuando hay Desinsectado) -->
+        <div class="sub-block" id="blk-plagas" hidden>
+          <span class="lbl" id="lbl-plagas">Plagas tratadas (seleccioná una o más)</span>
+          <div class="chip-group" id="grp-plagas" role="group" aria-labelledby="lbl-plagas"></div>
+          <div style="margin-top:8px">
+            <select id="sel-plaga-add" aria-label="Agregar plaga del desplegable">
+              <option value="">+ Elegir plaga de la lista…</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Productos aplicados con desplegable de producto y método -->
+        <div class="sub-block" id="blk-productos">
+          <span class="lbl" id="lbl-productos">Productos utilizados y método de aplicación</span>
+          <div class="rows" id="productos-rows"></div>
+          <button class="add-row" type="button" id="add-producto">+ Agregar producto</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04. ESTACIONES DE CEBADO Y RODENTICIDA (solo visible cuando se elige Desratizado) -->
+    <div class="section" data-section="4" id="sec-desratizado" hidden>
+      <button class="section-head" type="button" aria-expanded="false" aria-controls="body-4" id="head-4">
+        <span class="section-left"><span class="section-num" id="num-desratizado">04</span><span class="section-title">Estaciones de cebado y rodenticida</span></span>
+        <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="section-body" id="body-4" role="region" aria-labelledby="head-4">
         <div class="plano-box">
           <label class="switch-row" for="chk-plano"><input type="checkbox" id="chk-plano"> El cliente tiene plano de estaciones</label>
           <div class="plano-view" id="plano-view" hidden>
@@ -268,12 +331,13 @@ textarea{min-height:84px;resize:vertical}
             </div>
           </div>
         </div>
+
         <div class="dictado-box" id="dictado-puntos">
           <div class="lbl-row" style="margin-top:0">
-            <span class="lbl">Dictar o escribir estaciones de cebado</span>
+            <span class="lbl">Dictar estaciones de cebado</span>
             <button class="mic-btn" type="button" id="mic-puntos" data-state="idle"><span class="rec-dot" aria-hidden="true"></span><span id="mic-label-puntos">Dictar</span></button>
           </div>
-          <div class="dict-hint" id="puntos-hint">Tocá Dictar, hablá y volvé a tocar para parar. Ej: "Estación interior 1, depósito, sin actividad. Estaciones exteriores 3 a 5, sin actividad."</div>
+          <div class="dict-hint" id="puntos-hint">Tocá Dictar, hablá y volvé a tocar para parar. Ej: "Estación interior 1, depósito, sin actividad. Estaciones exteriores 3 a 5, consumo parcial."</div>
           <div class="dict-partial" id="dict-partial-puntos" aria-live="polite"></div>
           <div id="puntos-manual">
             <textarea id="f-dictado-puntos" aria-label="Estaciones dictadas o escritas" placeholder='Ej: "Estación interior 1, depósito, sin actividad. Estaciones exteriores 3 a 5, consumo parcial."'></textarea>
@@ -281,58 +345,26 @@ textarea{min-height:84px;resize:vertical}
           </div>
           <div class="dict-msg" id="dict-msg-puntos" role="status"></div>
         </div>
+
         <div class="rows" id="puntos-rows"></div>
-        <button class="add-row" type="button" id="add-punto">+ Agregar punto de control</button>
+        <button class="add-row" type="button" id="add-punto">+ Agregar estación manualmente</button>
+
+        <div class="sub-block">
+          <span class="lbl">Rodenticida utilizado</span>
+          <div class="rows" id="rodenticidas-rows"></div>
+          <button class="add-row" type="button" id="add-rodenticida">+ Agregar rodenticida</button>
+        </div>
       </div>
     </div>
 
-    <div class="section" data-section="3">
-      <button class="section-head" type="button" aria-expanded="false" aria-controls="body-3" id="head-3">
-        <span class="section-left"><span class="section-num">03</span><span class="section-title">Plagas y productos</span></span>
+    <!-- CIERRE: SOLO FIRMA DE CONFORMIDAD DEL CLIENTE -->
+    <div class="section" data-section="5" id="sec-firma">
+      <button class="section-head" type="button" aria-expanded="false" aria-controls="body-5" id="head-5">
+        <span class="section-left"><span class="section-num" id="num-firma">04</span><span class="section-title">Firma de conformidad</span></span>
         <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
-      <div class="section-body" id="body-3" role="region" aria-labelledby="head-3">
-        <span class="lbl" id="lbl-plagas">Plagas detectadas</span>
-        <div class="chip-group" id="grp-plagas" role="group" aria-labelledby="lbl-plagas">
-          <button type="button" class="chip" aria-pressed="false" data-val="Roedores">Roedores</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Cucarachas">Cucarachas</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Hormigas">Hormigas</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Moscas">Moscas</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Termitas">Termitas</button>
-          <button type="button" class="chip" aria-pressed="false" data-val="Otra">Otra</button>
-        </div>
-        <span class="lbl" style="margin-top:18px">Productos aplicados</span>
-        <div class="rows" id="productos-rows" style="margin-top:0"></div>
-        <button class="add-row" type="button" id="add-producto">+ Agregar producto</button>
-        <div class="lbl-row">
-          <label class="lbl" for="f-observaciones">Diagnóstico y notas técnicas</label>
-          <button class="mic-btn" type="button" id="mic-btn" data-state="idle"><span class="rec-dot" aria-hidden="true"></span><span id="mic-label">Dictar</span></button>
-        </div>
-        <textarea id="f-observaciones" placeholder="Escribí o dictá lo que viste: zonas, nivel de actividad, causas probables, comentarios del cliente."></textarea>
-        <div class="dict-partial" id="dict-partial" aria-live="polite"></div>
-        <div class="dict-msg" id="dict-msg" role="status"></div>
-      </div>
-    </div>
-
-    <div class="section" data-section="4">
-      <button class="section-head" type="button" aria-expanded="false" aria-controls="body-4" id="head-4">
-        <span class="section-left"><span class="section-num">04</span><span class="section-title">Fotos y firma</span></span>
-        <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <div class="section-body" id="body-4" role="region" aria-labelledby="head-4">
-        <span class="lbl">Evidencia fotográfica</span>
-        <div class="photo-grid" id="photo-grid">
-          <label class="photo-add" for="photo-input">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            Agregar
-          </label>
-        </div>
-        <input type="file" id="photo-input" accept="image/*" multiple hidden>
-
-        <label class="lbl" for="f-proxima" style="margin-top:18px">Próxima visita sugerida</label>
-        <input type="date" id="f-proxima">
-
-        <span class="lbl">Firma de conformidad del cliente</span>
+      <div class="section-body" id="body-5" role="region" aria-labelledby="head-5">
+        <span class="lbl">Firma del cliente</span>
         <canvas id="sigpad" aria-label="Espacio para la firma del cliente"></canvas>
         <div class="sig-actions">
           <span class="mono">Firmar con el dedo</span>
@@ -364,7 +396,66 @@ const $ = id => document.getElementById(id);
 const LOGO = document.getElementById('brand-logo').src;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ---------- Configuración de API Key de Gemini con autodetección de modelo ---------- */
+/* ---------- Catálogos desplegables de control de plagas y saneamiento ---------- */
+const PLAGAS_OPCIONES = [
+  'Cucarachas (Blattella germanica / Periplaneta)',
+  'Hormigas',
+  'Moscas y dípteros',
+  'Mosquitos',
+  'Arañas y alacranes',
+  'Pulgas y garrapatas',
+  'Gorgojos y plagas de almacenaje',
+  'Termitas / xilófagos',
+  'Murciélagos / aves (exclusión)',
+  'Otra plaga'
+];
+
+const PRODUCTOS_OPCIONES = [
+  'Gel cucarachicida (Fipronil / Imidacloprid)',
+  'Gel hormiguicida',
+  'Insecticida piretroide líquido (Deltametrina / Cipermetrina / Lambda-cialotrina)',
+  'Insecticida microencapsulado de acción residual',
+  'Regulador de crecimiento (IGR - Piriproxifeno / Metopreno)',
+  'Insecticida en polvo seco (espolvoreo)',
+  'Larvicida biológico / químico',
+  'Aerosol de descarga total / ULV',
+  'Desinfectante bactericida / virucida (Amonio cuaternario 5ta gen.)',
+  'Hipoclorito de sodio / Peróxido de hidrógeno (Sanitización)',
+  'Trampa adhesiva / monitoreo sin veneno',
+  'Otro producto (especificar)'
+];
+
+const METODOS_OPCIONES = [
+  'Aspersión localizada (mochila pulverizadora)',
+  'Aplicación puntual en gel (jeringa dosificadora)',
+  'Termonebulización',
+  'Nebulización en frío (ULV)',
+  'Espolvoreo en grietas y tableros',
+  'Pincelado / barrido perimetral',
+  'Colocación de trampas de monitoreo / adhesivas',
+  'Desinfección por pulverización / contacto'
+];
+
+const RODENTICIDAS_OPCIONES = [
+  'Bloque parafínico (Brodifacoum)',
+  'Bloque parafínico (Bromadiolona)',
+  'Bloque parafínico (Difetialona / Flocoumafen)',
+  'Cebo en pellets / grano cereal (Bromadiolona)',
+  'Cebo en pasta fresca (Brodifacoum)',
+  'Polvo de contacto rodenticida',
+  'Placa adhesiva / trampa mecánica de captura (sin tóxico)',
+  'Otro rodenticida'
+];
+
+const UBICACION_RODENTICIDA = [
+  'En estaciones cebaderas interiores y exteriores',
+  'En estaciones cebaderas perimetrales exteriores',
+  'En estaciones cebaderas interiores',
+  'En madrigueras / senderos de tránsito',
+  'Reposición general en puntos con consumo'
+];
+
+/* ---------- Configuración de API Key de Gemini ---------- */
 const STORAGE_KEY = 'cba_desinf_gemini_key';
 let cachedModel = null;
 
@@ -374,7 +465,7 @@ function refreshApiBanner(){
   const banner = $('banner');
   if (key){
     banner.className = 'banner ok';
-    $('banner-text').innerHTML = 'API Key guardada. IA lista para estaciones e informes técnicos MIP. <button type="button" class="link-btn" id="btn-change-key" style="margin-left:6px">Cambiar API Key</button>';
+    $('banner-text').innerHTML = 'API Key guardada. IA lista para redactar certificados técnicos MIP. <button type="button" class="link-btn" id="btn-change-key" style="margin-left:6px">Cambiar API Key</button>';
     $('api-row').hidden = true;
     const chg = $('btn-change-key');
     if (chg) chg.addEventListener('click', () => {
@@ -383,7 +474,7 @@ function refreshApiBanner(){
     });
   } else {
     banner.className = 'banner';
-    $('banner-text').textContent = 'Pegá tu API Key de Google Gemini para activar la traducción a lenguaje técnico MIP (el dictado de estaciones funciona incluso sin clave).';
+    $('banner-text').textContent = 'Pegá tu API Key de Google Gemini para activar la traducción a lenguaje técnico MIP.';
     $('api-row').hidden = false;
   }
 }
@@ -481,7 +572,7 @@ function extractJsonArray(raw){
   throw new Error('JSON inválido');
 }
 
-/* ---------- Dictado híbrido universal (iOS Safari, Chrome iOS, Android Chrome y Desktop) ---------- */
+/* ---------- Dictado híbrido universal (iOS, Android y Desktop) ---------- */
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(navigator.userAgent);
@@ -565,7 +656,6 @@ function stopDictation(){
   }
 }
 
-/* Modo 1: Grabación directa de audio + transcripción Gemini (ideal para iOS Safari, Chrome iOS y fallbacks) */
 async function startAudioSession(key){
   const f = DICT_FIELDS[key];
   const m = $(f.msg);
@@ -647,7 +737,6 @@ async function startAudioSession(key){
   }
 }
 
-/* Modo 2: Web Speech API en vivo (Android Chrome / Desktop) con instancia limpia por toque */
 function startSpeechSession(key){
   if (!SpeechRec){
     startAudioSession(key);
@@ -693,9 +782,8 @@ function startSpeechSession(key){
       manualStop = true;
       m.textContent = 'Permiso de micrófono denegado. Habilitalo en los ajustes del navegador.';
     } else if (event.error === 'no-speech'){
-      // Pausa breve al hablar: onend reinicia si no fue parada manual
+      // Pausa breve al hablar
     } else if (event.error !== 'aborted'){
-      // Si falla el reconocimiento nativo, conmutar automáticamente a grabación de audio
       manualStop = true;
       rec = null;
       isListening = false;
@@ -753,8 +841,6 @@ Object.keys(DICT_FIELDS).forEach(k => {
     const m = $(DICT_FIELDS[k].msg);
     m.className = 'dict-msg';
     m.textContent = '';
-    // En iOS (Safari o Chrome) usamos grabación de audio directa + Gemini porque Web Speech falla o está bloqueado;
-    // en Android/PC usamos Web Speech API en vivo con fallback automático a audio.
     if (isIOS && getApiKey()){
       startAudioSession(k);
     } else {
@@ -785,32 +871,129 @@ document.querySelectorAll('.section').forEach(sec => {
     if (!wasOpen){
       sec.classList.add('open');
       head.setAttribute('aria-expanded', 'true');
-      if (sec.dataset.section === '4') fitSig();
+      if (sec.dataset.section === '5') fitSig();
     }
   });
 });
 
-/* ---------- chips ---------- */
-function setupChips(id, multi){
-  const grp = $(id);
-  grp.addEventListener('click', e => {
-    const chip = e.target.closest('.chip');
-    if (!chip) return;
-    if (multi){
-      chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
-    } else {
-      grp.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
-      chip.setAttribute('aria-pressed', 'true');
+/* ---------- Lógica dinámica de Tipo de Servicio y renumeración automática ---------- */
+function getSelectedTipos(){
+  return Array.from(document.querySelectorAll('#grp-tipo .chip[aria-pressed="true"]')).map(c => c.dataset.val);
+}
+
+function updateServiceUI(){
+  const tipos = getSelectedTipos();
+  const hasPrev = tipos.includes('Preventivo');
+  const hasDesin = tipos.includes('Desinsectado');
+  const hasDesrat = tipos.includes('Desratizado');
+  const hasTanque = tipos.includes('Limpieza de tanque');
+  const hasAsepsia = tipos.includes('Asepsia');
+
+  const onlyTanque = hasTanque && !hasPrev && !hasDesin && !hasDesrat && !hasAsepsia;
+
+  // Sección 02: Relevamiento / Novedades + Fotos
+  const showFotos = hasDesin || hasDesrat || hasTanque || hasAsepsia;
+  $('blk-fotos').hidden = !showFotos;
+
+  if (onlyTanque){
+    $('title-inspeccion').textContent = 'Novedades de limpieza de tanque y fotos';
+    $('lbl-observaciones').textContent = 'Novedades del servicio de limpieza y desinfección de tanque';
+    $('f-observaciones').placeholder = 'Dictá o escribí el estado previo y posterior del tanque, cisterna, tapas, flotante, sedimentos y novedades.';
+  } else if (hasTanque){
+    $('title-inspeccion').textContent = 'Inspección, limpieza de tanque y fotos';
+    $('lbl-observaciones').textContent = 'Novedades de inspección, limpieza de tanque y charla con cliente';
+    $('f-observaciones').placeholder = 'Dictá o escribí hallazgos de la inspección, estado del tanque y comentarios del cliente.';
+  } else if (hasAsepsia && !hasPrev && !hasDesin && !hasDesrat){
+    $('title-inspeccion').textContent = 'Relevamiento de asepsia y evidencia';
+    $('lbl-observaciones').textContent = 'Novedades del servicio de sanitización / asepsia y charla con cliente';
+    $('f-observaciones').placeholder = 'Dictá o escribí los sectores sanitizados, condiciones ambientales y observaciones del cliente.';
+  } else {
+    $('title-inspeccion').textContent = 'Inspección y charla con cliente';
+    $('lbl-observaciones').textContent = 'Novedades de la inspección y charla con el cliente';
+    $('f-observaciones').placeholder = 'Dictá o escribí lo observado en el recorrido, sectores revisados y comentarios del cliente.';
+  }
+
+  // Sección Tratamiento (Productos y método de aplicación; Plagas si hay Desinsectado)
+  const showTratamiento = hasPrev || hasDesin || hasAsepsia || (hasDesrat && !onlyTanque && (hasPrev || hasDesin || hasAsepsia));
+  $('sec-tratamiento').hidden = !showTratamiento;
+  $('blk-plagas').hidden = !hasDesin;
+
+  if (hasDesin && hasAsepsia){
+    $('title-tratamiento').textContent = 'Plagas, productos y desinfección';
+  } else if (hasDesin){
+    $('title-tratamiento').textContent = 'Plagas tratadas, productos y método';
+  } else if (hasAsepsia){
+    $('title-tratamiento').textContent = 'Desinfectantes y método de aplicación';
+  } else {
+    $('title-tratamiento').textContent = 'Productos y método de aplicación';
+  }
+
+  // Sección Estaciones de cebado y rodenticida (solo si incluye Desratizado)
+  $('sec-desratizado').hidden = !hasDesrat;
+
+  // Renumerar dinámicamente las secciones visibles: 01, 02, 03, 04...
+  const ordered = [
+    {sec: $('sec-datos'), num: $('sec-datos').querySelector('.section-num')},
+    {sec: $('sec-inspeccion'), num: $('num-inspeccion')},
+    {sec: $('sec-tratamiento'), num: $('num-tratamiento')},
+    {sec: $('sec-desratizado'), num: $('num-desratizado')},
+    {sec: $('sec-firma'), num: $('num-firma')}
+  ];
+  let idx = 1;
+  ordered.forEach(item => {
+    if (!item.sec.hidden){
+      item.num.textContent = String(idx).padStart(2, '0');
+      idx++;
     }
   });
 }
-setupChips('grp-tipo', false);
-setupChips('grp-plagas', true);
 
-/* ---------- filas dinámicas ---------- */
+$('grp-tipo').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  const activeCount = document.querySelectorAll('#grp-tipo .chip[aria-pressed="true"]').length;
+  const isPressed = chip.getAttribute('aria-pressed') === 'true';
+  // Evitar dejar 0 tipos seleccionados
+  if (isPressed && activeCount <= 1) return;
+  chip.setAttribute('aria-pressed', String(!isPressed));
+  updateServiceUI();
+});
+
+/* ---------- Selector desplegable y chips de plagas tratadas ---------- */
+function initPlagasSelect(){
+  const sel = $('sel-plaga-add');
+  sel.innerHTML = '<option value="">+ Elegir plaga de la lista…</option>' +
+    PLAGAS_OPCIONES.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+
+  sel.addEventListener('change', () => {
+    const val = sel.value;
+    if (!val) return;
+    addPlagaChip(val);
+    sel.value = '';
+  });
+}
+
+function addPlagaChip(val){
+  const grp = $('grp-plagas');
+  const exists = Array.from(grp.querySelectorAll('.chip')).some(c => c.dataset.val === val);
+  if (exists) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chip';
+  btn.setAttribute('aria-pressed', 'true');
+  btn.dataset.val = val;
+  btn.textContent = val + ' ×';
+  btn.title = 'Tocá para quitar';
+  btn.addEventListener('click', () => btn.remove());
+  grp.appendChild(btn);
+}
+initPlagasSelect();
+
+/* ---------- Filas dinámicas: Productos, Rodenticidas y Estaciones ---------- */
 const RESULTADOS = ['Sin actividad', 'Consumo parcial', 'Consumo total', 'Captura', 'Requiere reposición', 'Estación dañada o faltante'];
-let puntoN = 0, prodN = 0;
 const TIPOS = ['Interior', 'Exterior'];
+let puntoN = 0, prodN = 0, rodN = 0;
+
 function addPunto(p){
   p = p || {};
   const n = ++puntoN, d = document.createElement('div');
@@ -826,20 +1009,43 @@ function addPunto(p){
   if (p.tipo === '' || p.res === '' || p.num === '') d.classList.add('row-review');
   $('puntos-rows').appendChild(d);
 }
-function addProducto(p){
+
+function addProducto(){
   const n = ++prodN, d = document.createElement('div');
   d.className = 'row-item';
+  const optProd = '<option value="">Seleccionar producto…</option>' +
+    PRODUCTOS_OPCIONES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  const optMet = '<option value="">Seleccionar método…</option>' +
+    METODOS_OPCIONES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   d.innerHTML = `
-    <div><label class="lbl" for="prod-${n}-name">Producto</label><input type="text" id="prod-${n}-name" placeholder="Ej: Gel cebo insecticida" value="${esc(p ? p.name : '')}"></div>
-    <div><label class="lbl" for="prod-${n}-dose">Dosis y método</label><input type="text" id="prod-${n}-dose" placeholder="Ej: 2 g por punto" value="${esc(p ? p.dose : '')}"></div>
+    <div><label class="lbl" for="prod-${n}-name">Producto</label><select id="prod-${n}-name">${optProd}</select></div>
+    <div><label class="lbl" for="prod-${n}-dose">Método de aplicación</label><select id="prod-${n}-dose">${optMet}</select></div>
     <button class="row-remove" type="button" aria-label="Quitar producto">×</button>`;
   $('productos-rows').appendChild(d);
 }
-['puntos-rows', 'productos-rows'].forEach(id => $(id).addEventListener('click', e => {
+
+function addRodenticida(){
+  const n = ++rodN, d = document.createElement('div');
+  d.className = 'row-item';
+  const optRod = '<option value="">Seleccionar rodenticida…</option>' +
+    RODENTICIDAS_OPCIONES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  const optUbi = '<option value="">Aplicación / reposición…</option>' +
+    UBICACION_RODENTICIDA.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  d.innerHTML = `
+    <div><label class="lbl" for="rod-${n}-name">Rodenticida</label><select id="rod-${n}-name">${optRod}</select></div>
+    <div><label class="lbl" for="rod-${n}-dose">Detalle / ubicación</label><select id="rod-${n}-dose">${optUbi}</select></div>
+    <button class="row-remove" type="button" aria-label="Quitar rodenticida">×</button>`;
+  $('rodenticidas-rows').appendChild(d);
+}
+
+['puntos-rows', 'productos-rows', 'rodenticidas-rows'].forEach(id => $(id).addEventListener('click', e => {
   const b = e.target.closest('.row-remove');
   if (b) b.closest('.row-item').remove();
 }));
 $('add-punto').addEventListener('click', () => addPunto());
+$('add-producto').addEventListener('click', () => addProducto());
+$('add-rodenticida').addEventListener('click', () => addRodenticida());
+
 function refreshReview(row){
   const bad = Array.from(row.querySelectorAll('select')).some(x => !x.value) || !row.querySelector('input').value.trim();
   row.classList.toggle('row-review', bad);
@@ -876,7 +1082,6 @@ function parsePuntosLocal(txt){
     else if (/\b(?:reposici[oó]n|reponer|moho|deteriorad[ao]|humed[ao])\b/.test(seg)) res = 'Requiere reposición';
     else if (/\b(?:dañad[ao]|rot[ao]|faltante|no est[aá]|perdida)\b/.test(seg)) res = 'Estación dañada o faltante';
 
-    // Extraer números o rangos ("3 a 5", "1, 2 y 3", "n° 4")
     const nums = [];
     const rangeMatch = seg.match(/\b(\d{1,3})\s*(?:a|al|hasta|-)\s*(\d{1,3})\b/);
     if (rangeMatch){
@@ -890,7 +1095,6 @@ function parsePuntosLocal(txt){
       if (matches) matches.forEach(m => { if (!nums.includes(m)) nums.push(m); });
     }
 
-    // Extraer posible zona (palabras entre comas que no sean tipo, número ni resultado)
     let zona = '';
     const parts = seg.split(',').map(p => p.trim()).filter(Boolean);
     for (const p of parts){
@@ -982,54 +1186,6 @@ function cargarPuntosDictados(auto){
   return puntosJob;
 }
 $('btn-cargar-puntos').addEventListener('click', () => cargarPuntosDictados(false));
-$('add-producto').addEventListener('click', () => addProducto());
-function resetForm(){
-  if (isListening) stopDictation();
-  $('f-cliente').value = '';
-  $('f-direccion').value = '';
-  $('f-fecha').value = today();
-  $('f-tecnico').value = '';
-  $('f-hora-ini').value = '';
-  $('f-hora-fin').value = '';
-
-  // Tipo de servicio: volver a Preventivo por defecto
-  document.querySelectorAll('#grp-tipo .chip').forEach((c, idx) => {
-    c.setAttribute('aria-pressed', String(idx === 0));
-  });
-
-  // Limpiar plano de estaciones
-  $('chk-plano').checked = false;
-  $('plano-view').hidden = true;
-  clearPlano();
-
-  // Limpiar dictado y lista de puntos de control
-  $('f-dictado-puntos').value = '';
-  $('dict-partial-puntos').textContent = '';
-  $('dict-msg-puntos').textContent = '';
-  $('puntos-rows').innerHTML = '';
-  puntoN = 0;
-
-  // Limpiar plagas, productos aplicados y diagnóstico
-  document.querySelectorAll('#grp-plagas .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
-  $('productos-rows').innerHTML = '';
-  prodN = 0;
-  $('f-observaciones').value = '';
-  $('dict-partial').textContent = '';
-  $('dict-msg').textContent = '';
-
-  // Limpiar evidencia fotográfica, próxima visita y firma
-  document.querySelectorAll('#photo-grid .photo-thumb').forEach(el => el.remove());
-  $('f-proxima').value = '';
-  sctx.clearRect(0, 0, sig.width, sig.height);
-  hasSig = false;
-
-  // Volver a abrir solo la sección 01
-  document.querySelectorAll('.section').forEach(s => {
-    const isFirst = s.dataset.section === '1';
-    s.classList.toggle('open', isFirst);
-    s.querySelector('.section-head').setAttribute('aria-expanded', String(isFirst));
-  });
-}
 
 /* ---------- fotos ---------- */
 $('photo-input').addEventListener('change', e => {
@@ -1106,34 +1262,107 @@ sig.addEventListener('pointermove', e => {
 ['pointerup', 'pointercancel'].forEach(t => sig.addEventListener(t, () => { drawing = false; }));
 $('sig-clear').addEventListener('click', () => { sctx.clearRect(0, 0, sig.width, sig.height); hasSig = false; });
 
-/* ---------- fechas ---------- */
+/* ---------- fechas y horas automáticas ---------- */
 const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const nowTime = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const fmtDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (v || '—'); };
-$('f-fecha').value = today();
 
-/* ---------- datos del formulario ---------- */
-function collectData(){
+function initFormTimestamps(){
+  $('f-fecha').value = today();
+  $('f-hora-ini').value = nowTime();
+}
+
+/* ---------- Reinicio completo del formulario ---------- */
+function resetForm(){
+  if (isListening) stopDictation();
+  $('f-cliente').value = '';
+  $('f-direccion').value = '';
+  initFormTimestamps();
+  $('f-tecnico').value = '';
+
+  // Tipo de servicio: volver a Preventivo por defecto
+  document.querySelectorAll('#grp-tipo .chip').forEach((c, idx) => {
+    c.setAttribute('aria-pressed', String(idx === 0));
+  });
+
+  // Limpiar plano de estaciones
+  $('chk-plano').checked = false;
+  $('plano-view').hidden = true;
+  clearPlano();
+
+  // Limpiar dictado y lista de puntos de control
+  $('f-dictado-puntos').value = '';
+  $('dict-partial-puntos').textContent = '';
+  $('dict-msg-puntos').textContent = '';
+  $('puntos-rows').innerHTML = '';
+  puntoN = 0;
+
+  // Limpiar rodenticidas
+  $('rodenticidas-rows').innerHTML = '';
+  rodN = 0;
+
+  // Limpiar plagas, productos aplicados y diagnóstico
+  $('grp-plagas').innerHTML = '';
+  $('sel-plaga-add').value = '';
+  $('productos-rows').innerHTML = '';
+  prodN = 0;
+  $('f-observaciones').value = '';
+  $('dict-partial').textContent = '';
+  $('dict-msg').textContent = '';
+
+  // Limpiar evidencia fotográfica y firma
+  document.querySelectorAll('#photo-grid .photo-thumb').forEach(el => el.remove());
+  sctx.clearRect(0, 0, sig.width, sig.height);
+  hasSig = false;
+
+  // Actualizar visibilidad según tipo de servicio por defecto
+  updateServiceUI();
+
+  // Volver a abrir solo la sección 01
+  document.querySelectorAll('.section').forEach(s => {
+    const isFirst = s.dataset.section === '1';
+    s.classList.toggle('open', isFirst);
+    s.querySelector('.section-head').setAttribute('aria-expanded', String(isFirst));
+  });
+}
+
+// Inicializar formulario al abrir la app
+initFormTimestamps();
+updateServiceUI();
+
+/* ---------- Recolección de datos del formulario ---------- */
+function collectData(horaFinActual){
+  const tiposSeleccionados = getSelectedTipos();
   const puntos = Array.from(document.querySelectorAll('#puntos-rows .row-item')).map(r => {
     const sel = r.querySelectorAll('select'), inp = r.querySelectorAll('input');
     return {tipo: sel[0].value || 'Sin dato', numero: inp[0].value.trim(), zona: inp[1].value.trim(), resultado: sel[1].value || 'Sin dato'};
   }).filter(p => p.numero || p.zona);
+
   const productos = Array.from(document.querySelectorAll('#productos-rows .row-item')).map(r => {
-    const f = r.querySelectorAll('input');
-    return {producto: f[0].value.trim(), dosis: f[1].value.trim()};
-  }).filter(p => p.producto);
+    const s = r.querySelectorAll('select');
+    return {producto: s[0].value.trim(), metodo: s[1].value.trim()};
+  }).filter(p => p.producto || p.metodo);
+
+  const rodenticidas = Array.from(document.querySelectorAll('#rodenticidas-rows .row-item')).map(r => {
+    const s = r.querySelectorAll('select');
+    return {rodenticida: s[0].value.trim(), ubicacion: s[1].value.trim()};
+  }).filter(p => p.rodenticida || p.ubicacion);
+
   return {
     cliente: $('f-cliente').value.trim(),
     direccion: $('f-direccion').value.trim(),
     fecha: $('f-fecha').value,
     tecnico: $('f-tecnico').value.trim(),
     horaInicio: $('f-hora-ini').value,
-    horaFin: $('f-hora-fin').value,
-    tipoServicio: (document.querySelector('#grp-tipo .chip[aria-pressed="true"]') || {dataset: {}}).dataset.val || '',
-    plagas: Array.from(document.querySelectorAll('#grp-plagas .chip[aria-pressed="true"]')).map(c => c.dataset.val),
-    puntos, productos,
+    horaFin: horaFinActual,
+    tiposServicio: tiposSeleccionados,
+    tipoServicio: tiposSeleccionados.join(' + '),
+    plagas: Array.from(document.querySelectorAll('#grp-plagas .chip')).map(c => c.dataset.val),
+    puntos,
+    productos,
+    rodenticidas,
     observaciones: $('f-observaciones').value.trim(),
-    proximaVisita: $('f-proxima').value,
     fotos: Array.from(document.querySelectorAll('#photo-grid .photo-thumb img')).map(i => i.src),
     plano: planoUrl || ''
   };
@@ -1141,26 +1370,37 @@ function collectData(){
 
 /* ---------- Prompt especializado en Manejo Integrado de Plagas (MIP) ---------- */
 function buildPrompt(d){
-  const datos = {...d, fecha: fmtDate(d.fecha), proximaVisita: d.proximaVisita ? fmtDate(d.proximaVisita) : '', fotos: d.fotos.length, plano: d.plano ? 'adjunto' : 'no'};
-  return `Sos el responsable técnico de Córdoba Desinfecciones, empresa especialista en Manejo Integrado de Plagas (MIP) y saneamiento ambiental en Córdoba, Argentina.
-Con los datos crudos cargados o dictados en campo por el operario, redactá un Certificado Técnico de Servicio formal en español rioplatense profesional, organizado en estas 5 secciones exactas usando "## Título" (sin texto introductorio ni cierre fuera de ellas):
+  const isOnlyTanque = d.tiposServicio.length === 1 && d.tiposServicio[0] === 'Limpieza de tanque';
+  const hasDesrat = d.tiposServicio.includes('Desratizado');
 
-## Diagnóstico
-## Tratamiento aplicado
-## Puntos de control
-## Recomendaciones
-## Próxima visita
+  const secciones = ['## Diagnóstico y relevamiento'];
+  if (!isOnlyTanque) secciones.push('## Tratamiento y productos aplicados');
+  if (hasDesrat) secciones.push('## Control de roedores y estaciones de cebado');
+  secciones.push('## Recomendaciones');
+
+  const datos = {
+    ...d,
+    fecha: fmtDate(d.fecha),
+    fotos: d.fotos.length,
+    plano: d.plano ? 'adjunto' : 'no'
+  };
+
+  return `Sos el responsable técnico de Córdoba Desinfecciones, empresa especialista en Manejo Integrado de Plagas (MIP), desinfección y limpieza de tanques de agua potable en Córdoba, Argentina.
+Con los datos crudos cargados o dictados en campo por el operario, redactá un Certificado Técnico de Servicio formal en español rioplatense profesional, organizado ÚNICAMENTE en estas secciones exactas usando "## Título" (sin texto introductorio ni cierre fuera de ellas):
+
+${secciones.join('\n')}
 
 REGLAS DE TRADUCCIÓN TÉCNICA Y ESTILO:
-1. OBLIGATORIO: NO repitas ni transcribas literalmente las frases coloquiales del campo "observaciones". Reescribí cada hallazgo, actividad o comentario del cliente en redacción técnica formal de Manejo Integrado de Plagas (MIP) y saneamiento ambiental:
-   - "caca / excremento de laucha o rata" -> "presencia de deyecciones compatibles con roedores sinantrópicos (Mus musculus / Rattus spp.)".
-   - "cucarachas / bichos en la cocina o desagüe" -> "evidencia de actividad de blatodeos (Blattella germanica / Periplaneta americana) asociada a sectores húmedos y sistemas de drenaje".
-   - "hormigas" -> "actividad de formícidos con senderos de forrajeo activos".
-   - "el cliente dijo / comentó que vio o escuchó..." -> "Según lo manifestado por el referente del establecimiento, se reportó...".
-   - Empleá vocabulario técnico de bioseguridad: inspección técnica, monitoreo preventivo, foco de infestación, refugios críticos, vías de acceso, hermeticidad edilicia, saneamiento del medio, desinsectación focalizada, control de roedores mediante estaciones cebaderas inviolables, cebado rodenticida, aplicación puntual de gel insecticida, presión de plaga.
-2. Rigor fáctico: respetá los hechos reales (especies, números y ubicaciones de estaciones de cebado, estados de consumo, productos aplicados, dosis y sectores mencionados) sin inventar hallazgos que no ocurrieron.
-3. En "Puntos de control", listá cada estación con un guion ("- Estación..."). Si no se registraron estaciones, indicá que el servicio correspondió a monitoreo/tratamiento sin estaciones cebaderas instaladas.
-4. En "Recomendaciones", redactá 2 a 3 medidas preventivas, culturales o de exclusión física (sellado de burletes, rejillas sanitarias, ordenamiento de estibas, gestión de residuos) coherentes con las plagas y sectores tratados.
+1. OBLIGATORIO: NO repitas ni transcribas literalmente las frases coloquiales del campo "observaciones". Reescribí cada hallazgo, actividad o comentario del cliente en redacción técnica formal de Manejo Integrado de Plagas (MIP), bioseguridad o saneamiento hídrico según el tipo de servicio (${d.tipoServicio}):
+   - Roedores ("caca / excremento de laucha o rata", "ruidos en el techo") -> "presencia de deyecciones y rastros compatibles con roedores sinantrópicos (Mus musculus / Rattus spp.)".
+   - Cucarachas ("cucarachas / bichos en la cocina o desagüe") -> "evidencia de actividad de blatodeos (Blattella germanica / Periplaneta americana) asociada a sectores húmedos y sistemas de drenaje".
+   - Hormigas -> "actividad de formícidos con senderos de forrajeo activos".
+   - Limpieza de tanque -> "vaciado, cepillado mecánico de paredes y piso, extracción de sedimentos y biopelícula, lavado y desinfección química con solución clorada de reserva de agua potable".
+   - Asepsia -> "sanitización ambiental de superficies críticas mediante agentes desinfectantes de amplio espectro".
+   - Comentarios del cliente ("el cliente dijo / comentó que...") -> "Según lo manifestado por el referente del establecimiento, se reportó...".
+2. Rigor fáctico: respetá exactamente los hechos reales, plagas tratadas, productos y métodos seleccionados, rodenticidas y estado de cada estación de cebado sin inventar hallazgos que no ocurrieron.
+3. Si existe la sección "## Control de roedores y estaciones de cebado", mencioná el rodenticida utilizado y listá cada estación con un guion ("- Estación...").
+4. En "## Recomendaciones", redactá 2 a 3 medidas preventivas, higiénico-sanitarias o de exclusión física acordes al servicio realizado.
 5. Sé claro, ejecutivo y conciso (2 a 4 oraciones por sección). No uses negritas (**).
 
 DATOS DEL SERVICIO EN CAMPO:
@@ -1169,19 +1409,28 @@ ${JSON.stringify(datos, null, 2)}`;
 
 const puntoLabel = p => 'Estación' + (p.tipo && p.tipo !== 'Sin dato' ? ' ' + p.tipo.toLowerCase() : '') + (p.numero ? ' N° ' + p.numero : '') + (p.zona ? ', ' + p.zona : '');
 function fallbackText(d){
-  const plagas = d.plagas.length ? d.plagas.join(', ').toLowerCase() : 'ninguna plaga registrada';
-  const prods = d.productos.length ? d.productos.map(p => p.producto + (p.dosis ? ` (${p.dosis})` : '')).join('; ') : 'sin productos registrados';
-  const pts = d.puntos.length ? d.puntos.map(p => `- ${puntoLabel(p)}: ${p.resultado}`).join('\n') : 'Sin puntos de control registrados.';
-  return `## Diagnóstico
-Plagas detectadas: ${plagas}. ${d.observaciones || ''}
-## Tratamiento aplicado
-Servicio ${d.tipoServicio ? d.tipoServicio.toLowerCase() : 'realizado'}. Productos: ${prods}.
-## Puntos de control
-${pts}
-## Recomendaciones
-Mantener condiciones de orden, limpieza y hermeticidad en aberturas y desagües para prevenir el ingreso de plagas.
-## Próxima visita
-${d.proximaVisita ? 'Sugerida para el ' + fmtDate(d.proximaVisita) + '.' : 'Sin fecha sugerida.'}`;
+  const isOnlyTanque = d.tiposServicio.length === 1 && d.tiposServicio[0] === 'Limpieza de tanque';
+  const hasDesrat = d.tiposServicio.includes('Desratizado');
+  const plagas = d.plagas.length ? ` Plagas tratadas: ${d.plagas.join(', ')}.` : '';
+  const prods = d.productos.length
+    ? d.productos.map(p => `${p.producto}${p.metodo ? ` (${p.metodo})` : ''}`).join('; ')
+    : 'Sin productos registrados.';
+  const rods = d.rodenticidas.length
+    ? d.rodenticidas.map(r => `${r.rodenticida}${r.ubicacion ? ` (${r.ubicacion})` : ''}`).join('; ')
+    : 'Sin rodenticida especificado.';
+  const pts = d.puntos.length
+    ? d.puntos.map(p => `- ${puntoLabel(p)}: ${p.resultado}`).join('\n')
+    : 'Sin estaciones de cebado registradas.';
+
+  let out = `## Diagnóstico y relevamiento\nServicio de ${d.tipoServicio.toLowerCase()}.${plagas} ${d.observaciones || 'Sin novedades adicionales.'}\n`;
+  if (!isOnlyTanque){
+    out += `## Tratamiento y productos aplicados\n${prods}\n`;
+  }
+  if (hasDesrat){
+    out += `## Control de roedores y estaciones de cebado\nRodenticida utilizado: ${rods}\n${pts}\n`;
+  }
+  out += `## Recomendaciones\nMantener condiciones óptimas de higiene, orden y hermeticidad en aberturas, desagües y reservorios.`;
+  return out;
 }
 
 /* ---------- informe ---------- */
@@ -1237,7 +1486,7 @@ function buildShell(d, sigUrl){
       <button class="ghost-btn" type="button" id="btn-back">Nuevo servicio</button>
     </div>`;
   $('btn-stop').addEventListener('click', () => { if (ctl) ctl.abort(); });
-  $('btn-regen').addEventListener('click', generarInforme);
+  $('btn-regen').addEventListener('click', () => regenerarInformeActual());
   $('btn-back').addEventListener('click', () => showTab('tecnico'));
   $('btn-copy').addEventListener('click', copiarInforme);
   $('btn-print').addEventListener('click', () => window.print());
@@ -1264,17 +1513,7 @@ async function copiarInforme(){
   setTimeout(() => { btn.textContent = 'Copiar informe'; }, 2200);
 }
 
-async function generarInforme(){
-  if (busy) return;
-  busy = true; $('btn-generar').disabled = true;
-  if (isListening) stopDictation();
-  if ($('f-dictado-puntos').value.trim() || puntosJob){ try { await cargarPuntosDictados(true); } catch (e) {} }
-  const d = collectData();
-  const sigUrl = hasSig ? sig.toDataURL('image/png') : null;
-  currentData = d; currentText = '';
-  resetForm();
-  buildShell(d, sigUrl);
-  showTab('oficina');
+async function procesarConIA(d){
   const useFallback = note => {
     currentText = fallbackText(d); setBody(currentText); setStatus('err', note);
   };
@@ -1302,9 +1541,40 @@ async function generarInforme(){
       useFallback('No se pudo conectar con IA' + detail + '. Se armó un informe básico.');
     }
   } finally {
-    busy = false; ctl = null;
-    $('btn-generar').disabled = false;
+    ctl = null;
     const stop = $('btn-stop'); if (stop) stop.hidden = true;
+  }
+}
+
+async function regenerarInformeActual(){
+  if (busy || !currentData) return;
+  busy = true;
+  try {
+    await procesarConIA(currentData);
+  } finally {
+    busy = false;
+  }
+}
+
+async function generarInforme(){
+  if (busy) return;
+  busy = true; $('btn-generar').disabled = true;
+  try {
+    if (isListening) stopDictation();
+    if ($('f-dictado-puntos').value.trim() || puntosJob){
+      try { await cargarPuntosDictados(true); } catch (e) {}
+    }
+    const horaFinActual = nowTime();
+    const d = collectData(horaFinActual);
+    const sigUrl = hasSig ? sig.toDataURL('image/png') : null;
+    currentData = d; currentText = '';
+    resetForm();
+    buildShell(d, sigUrl);
+    showTab('oficina');
+    await procesarConIA(d);
+  } finally {
+    busy = false;
+    $('btn-generar').disabled = false;
   }
 }
 $('btn-generar').addEventListener('click', generarInforme);
