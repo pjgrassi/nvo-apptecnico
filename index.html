@@ -230,16 +230,16 @@ textarea{min-height:84px;resize:vertical}
       </button>
       <div class="section-body" id="body-1" role="region" aria-labelledby="head-1">
         <label class="lbl" for="f-cliente">Cliente</label>
-        <input type="text" id="f-cliente" value="Panadería San Roque">
+        <input type="text" id="f-cliente" placeholder="Nombre o razón social">
         <label class="lbl" for="f-direccion">Dirección</label>
-        <input type="text" id="f-direccion" value="Av. Colón 1450, Córdoba">
+        <input type="text" id="f-direccion" placeholder="Calle, número, barrio/localidad">
         <div class="row2">
           <div><label class="lbl" for="f-fecha">Fecha</label><input type="date" id="f-fecha"></div>
-          <div><label class="lbl" for="f-tecnico">Técnico</label><input type="text" id="f-tecnico" value="Diego Molina"></div>
+          <div><label class="lbl" for="f-tecnico">Técnico</label><input type="text" id="f-tecnico" placeholder="Nombre del técnico"></div>
         </div>
         <div class="row2">
-          <div><label class="lbl" for="f-hora-ini">Hora de inicio</label><input type="time" id="f-hora-ini" value="09:15"></div>
-          <div><label class="lbl" for="f-hora-fin">Hora de fin</label><input type="time" id="f-hora-fin" value="10:05"></div>
+          <div><label class="lbl" for="f-hora-ini">Hora de inicio</label><input type="time" id="f-hora-ini" ></div>
+          <div><label class="lbl" for="f-hora-fin">Hora de fin</label><input type="time" id="f-hora-fin" ></div>
         </div>
         <span class="lbl" id="lbl-tipo">Tipo de servicio</span>
         <div class="chip-group" id="grp-tipo" role="group" aria-labelledby="lbl-tipo">
@@ -295,7 +295,7 @@ textarea{min-height:84px;resize:vertical}
         <span class="lbl" id="lbl-plagas">Plagas detectadas</span>
         <div class="chip-group" id="grp-plagas" role="group" aria-labelledby="lbl-plagas">
           <button type="button" class="chip" aria-pressed="false" data-val="Roedores">Roedores</button>
-          <button type="button" class="chip" aria-pressed="true" data-val="Cucarachas">Cucarachas</button>
+          <button type="button" class="chip" aria-pressed="false" data-val="Cucarachas">Cucarachas</button>
           <button type="button" class="chip" aria-pressed="false" data-val="Hormigas">Hormigas</button>
           <button type="button" class="chip" aria-pressed="false" data-val="Moscas">Moscas</button>
           <button type="button" class="chip" aria-pressed="false" data-val="Termitas">Termitas</button>
@@ -308,7 +308,7 @@ textarea{min-height:84px;resize:vertical}
           <label class="lbl" for="f-observaciones">Diagnóstico y notas técnicas</label>
           <button class="mic-btn" type="button" id="mic-btn" data-state="idle"><span class="rec-dot" aria-hidden="true"></span><span id="mic-label">Dictar</span></button>
         </div>
-        <textarea id="f-observaciones" placeholder="Escribí o dictá lo que viste: zonas, nivel de actividad, causas probables, comentarios del cliente.">Se detecta actividad leve de cucarachas en zona de cocina, cerca del desagüe. Sin hallazgos en depósito. El cliente comenta que la actividad aumentó en las últimas dos semanas.</textarea>
+        <textarea id="f-observaciones" placeholder="Escribí o dictá lo que viste: zonas, nivel de actividad, causas probables, comentarios del cliente."></textarea>
         <div class="dict-partial" id="dict-partial" aria-live="polite"></div>
         <div class="dict-msg" id="dict-msg" role="status"></div>
       </div>
@@ -983,10 +983,53 @@ function cargarPuntosDictados(auto){
 }
 $('btn-cargar-puntos').addEventListener('click', () => cargarPuntosDictados(false));
 $('add-producto').addEventListener('click', () => addProducto());
-addPunto({tipo: 'Interior', num: '1', zona: 'depósito', res: 'Sin actividad'});
-addPunto({tipo: 'Interior', num: '3', zona: 'cocina', res: 'Consumo parcial'});
-addPunto({tipo: 'Exterior', num: '1', zona: 'patio', res: 'Sin actividad'});
-addProducto({name: 'Gel cebo insecticida (fipronil)', dose: 'Aplicación puntual en focos activos'});
+function resetForm(){
+  if (isListening) stopDictation();
+  $('f-cliente').value = '';
+  $('f-direccion').value = '';
+  $('f-fecha').value = today();
+  $('f-tecnico').value = '';
+  $('f-hora-ini').value = '';
+  $('f-hora-fin').value = '';
+
+  // Tipo de servicio: volver a Preventivo por defecto
+  document.querySelectorAll('#grp-tipo .chip').forEach((c, idx) => {
+    c.setAttribute('aria-pressed', String(idx === 0));
+  });
+
+  // Limpiar plano de estaciones
+  $('chk-plano').checked = false;
+  $('plano-view').hidden = true;
+  clearPlano();
+
+  // Limpiar dictado y lista de puntos de control
+  $('f-dictado-puntos').value = '';
+  $('dict-partial-puntos').textContent = '';
+  $('dict-msg-puntos').textContent = '';
+  $('puntos-rows').innerHTML = '';
+  puntoN = 0;
+
+  // Limpiar plagas, productos aplicados y diagnóstico
+  document.querySelectorAll('#grp-plagas .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+  $('productos-rows').innerHTML = '';
+  prodN = 0;
+  $('f-observaciones').value = '';
+  $('dict-partial').textContent = '';
+  $('dict-msg').textContent = '';
+
+  // Limpiar evidencia fotográfica, próxima visita y firma
+  document.querySelectorAll('#photo-grid .photo-thumb').forEach(el => el.remove());
+  $('f-proxima').value = '';
+  sctx.clearRect(0, 0, sig.width, sig.height);
+  hasSig = false;
+
+  // Volver a abrir solo la sección 01
+  document.querySelectorAll('.section').forEach(s => {
+    const isFirst = s.dataset.section === '1';
+    s.classList.toggle('open', isFirst);
+    s.querySelector('.section-head').setAttribute('aria-expanded', String(isFirst));
+  });
+}
 
 /* ---------- fotos ---------- */
 $('photo-input').addEventListener('change', e => {
@@ -1191,7 +1234,7 @@ function buildShell(d, sigUrl){
       <button class="ghost-btn" type="button" id="btn-copy">Copiar informe</button>
       <button class="ghost-btn" type="button" id="btn-print">Imprimir / PDF</button>
       <button class="ghost-btn" type="button" id="btn-regen">Regenerar</button>
-      <button class="ghost-btn" type="button" id="btn-back">Volver al formulario</button>
+      <button class="ghost-btn" type="button" id="btn-back">Nuevo servicio</button>
     </div>`;
   $('btn-stop').addEventListener('click', () => { if (ctl) ctl.abort(); });
   $('btn-regen').addEventListener('click', generarInforme);
@@ -1229,6 +1272,7 @@ async function generarInforme(){
   const d = collectData();
   const sigUrl = hasSig ? sig.toDataURL('image/png') : null;
   currentData = d; currentText = '';
+  resetForm();
   buildShell(d, sigUrl);
   showTab('oficina');
   const useFallback = note => {
