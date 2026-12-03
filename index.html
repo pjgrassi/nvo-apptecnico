@@ -396,26 +396,25 @@ $('btn-save-key').addEventListener('click', () => {
 });
 refreshApiBanner();
 
+const MODEL_FALLBACK_CHAIN = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen'
+];
+
 async function resolveGeminiModel(apiKey){
   if (cachedModel) return cachedModel;
-  const preferred = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-3-flash',
-    'gemini-3-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-2.5-flash',
-    'gemini-2.0-flash-lite',
-    'gemini-2.0-flash'
-  ];
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
     if (r.ok){
       const data = await r.json();
       const available = (data.models || [])
         .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-        .map(m => m.name.replace(/^models\//, ''));
-      for (const p of preferred){
+        .map(m => m.name.replace(/^models\//, ''))
+        .filter(n => !/^gemini-2\./.test(n) && !n.includes('tts') && !n.includes('image') && !n.includes('live'));
+      for (const p of MODEL_FALLBACK_CHAIN){
         if (available.includes(p)){ cachedModel = p; return p; }
       }
       const anyFlash = available.find(n => n.includes('flash'));
@@ -426,10 +425,14 @@ async function resolveGeminiModel(apiKey){
   return 'gemini-3.5-flash-lite';
 }
 
-async function callGemini(prompt, {jsonMode = false, signal} = {}){
+async function callGemini(prompt, {jsonMode = false, signal, tried = []} = {}){
   const apiKey = getApiKey();
   if (!apiKey) throw {code: 'no_key', message: 'Falta la API Key.'};
-  const model = await resolveGeminiModel(apiKey);
+  let model = await resolveGeminiModel(apiKey);
+  if (tried.includes(model)){
+    const next = MODEL_FALLBACK_CHAIN.find(m => !tried.includes(m));
+    if (next) model = next;
+  }
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const body = {
     contents: [{parts: [{text: prompt}]}],
@@ -446,14 +449,19 @@ async function callGemini(prompt, {jsonMode = false, signal} = {}){
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok){
     const errMsg = data?.error?.message || `HTTP ${resp.status}`;
-    if (model !== 'gemini-3.5-flash-lite' && /no longer available|not found|not supported/i.test(errMsg)){
-      cachedModel = 'gemini-3.5-flash-lite';
-      return callGemini(prompt, {jsonMode, signal});
+    const nextTried = [...tried, model];
+    if (resp.status === 404 || /no longer available|not found|not supported/i.test(errMsg)){
+      const nextModel = MODEL_FALLBACK_CHAIN.find(m => !nextTried.includes(m));
+      if (nextModel){
+        cachedModel = nextModel;
+        return callGemini(prompt, {jsonMode, signal, tried: nextTried});
+      }
     }
     if (resp.status === 429) throw {code: 'rate_limited', message: errMsg};
     if (resp.status === 400 || resp.status === 403) throw {code: 'invalid_key', message: errMsg};
     throw {code: 'api_error', message: errMsg};
   }
+  cachedModel = model;
   const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
   if (!text) throw {code: 'empty_response', message: 'Respuesta vacía del modelo.'};
   return text;
@@ -935,12 +943,13 @@ Con los datos crudos cargados o dictados en campo por el operario, redactá un C
 ## Próxima visita
 
 REGLAS DE TRADUCCIÓN TÉCNICA Y ESTILO:
-1. Traducí las observaciones coloquiales o dictadas por voz a terminología técnica rigurosa de Manejo Integrado de Plagas (MIP) y bioseguridad:
-   - Ejemplo: "caca de laucha / rata" -> "deyecciones compatibles con roedores sinantrópicos (Mus musculus / Rattus spp.)".
-   - Ejemplo: "cucarachas en la cocina" -> "actividad de blatodeos (Blattella germanica / Periplaneta americana) en sectores de elaboración y áreas húmedas".
-   - Ejemplo: "el cliente dijo que vio/escuchó..." -> "Según lo manifestado por el referente del establecimiento, se reportó...".
-   - Incorporá conceptos técnicos pertinentes al hallazgo: monitoreo preventivo, foco de infestación, refugios críticos, vías de ingreso/acceso, hermeticidad edilicia, saneamiento del medio, desinsectación focalizada, control de roedores mediante estaciones cebaderas inviolables, cebado rodenticida, aplicación puntual de gel insecticida, presión de plaga.
-2. Rigor fáctico absoluto: conservá exactamente las especies detectadas, números y ubicaciones de estaciones de cebado, estados de consumo, productos activos, dosis y sectores reportados. No inventes datos ni hallazgos inexistentes.
+1. OBLIGATORIO: NO repitas ni transcribas literalmente las frases coloquiales del campo "observaciones". Reescribí cada hallazgo, actividad o comentario del cliente en redacción técnica formal de Manejo Integrado de Plagas (MIP) y saneamiento ambiental:
+   - "caca / excremento de laucha o rata" -> "presencia de deyecciones compatibles con roedores sinantrópicos (Mus musculus / Rattus spp.)".
+   - "cucarachas / bichos en la cocina o desagüe" -> "evidencia de actividad de blatodeos (Blattella germanica / Periplaneta americana) asociada a sectores húmedos y sistemas de drenaje".
+   - "hormigas" -> "actividad de formícidos con senderos de forrajeo activos".
+   - "el cliente dijo / comentó que vio o escuchó..." -> "Según lo manifestado por el referente del establecimiento, se reportó...".
+   - Empleá vocabulario técnico de bioseguridad: inspección técnica, monitoreo preventivo, foco de infestación, refugios críticos, vías de acceso, hermeticidad edilicia, saneamiento del medio, desinsectación focalizada, control de roedores mediante estaciones cebaderas inviolables, cebado rodenticida, aplicación puntual de gel insecticida, presión de plaga.
+2. Rigor fáctico: respetá los hechos reales (especies, números y ubicaciones de estaciones de cebado, estados de consumo, productos aplicados, dosis y sectores mencionados) sin inventar hallazgos que no ocurrieron.
 3. En "Puntos de control", listá cada estación con un guion ("- Estación..."). Si no se registraron estaciones, indicá que el servicio correspondió a monitoreo/tratamiento sin estaciones cebaderas instaladas.
 4. En "Recomendaciones", redactá 2 a 3 medidas preventivas, culturales o de exclusión física (sellado de burletes, rejillas sanitarias, ordenamiento de estibas, gestión de residuos) coherentes con las plagas y sectores tratados.
 5. Sé claro, ejecutivo y conciso (2 a 4 oraciones por sección). No uses negritas (**).
