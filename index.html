@@ -481,46 +481,198 @@ function extractJsonArray(raw){
   throw new Error('JSON inválido');
 }
 
-/* ---------- Dictado por voz nativo (Web Speech API) ---------- */
+/* ---------- Dictado híbrido universal (iOS Safari, Chrome iOS, Android Chrome y Desktop) ---------- */
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, dictCur = null, isListening = false, manualStop = false;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isMobile = isIOS || isAndroid;
+
+let rec = null, mediaRec = null, mediaStream = null, audioChunks = [];
+let dictCur = null, isListening = false, manualStop = false, dictMode = 'none';
 
 const DICT_FIELDS = {
   'mic-btn': {ta: 'f-observaciones', partial: 'dict-partial', msg: 'dict-msg', label: 'mic-label'},
   'mic-puntos': {ta: 'f-dictado-puntos', partial: 'dict-partial-puntos', msg: 'dict-msg-puntos', label: 'mic-label-puntos'}
 };
 
-function setMicVisual(key, listening){
+function setMicVisual(key, state, customLabel){
   if (!key || !DICT_FIELDS[key]) return;
   const f = DICT_FIELDS[key];
-  $(key).dataset.state = listening ? 'listening' : 'idle';
-  $(f.label).textContent = listening ? 'Escuchando… Tocá para parar' : 'Dictar';
+  $(key).dataset.state = state;
+  if (customLabel){
+    $(f.label).textContent = customLabel;
+  } else {
+    $(f.label).textContent = state === 'listening' ? 'Escuchando… Tocá para parar' : (state === 'finishing' ? 'Transcribiendo…' : 'Dictar');
+  }
+}
+
+function appendDictatedText(ta, rawText){
+  const piece0 = String(rawText || '').trim();
+  if (!piece0) return;
+  const cur = ta.value;
+  let piece = piece0;
+  if (!cur.trim()) piece = piece.charAt(0).toUpperCase() + piece.slice(1);
+  else if (!/\s$/.test(cur)) piece = ' ' + piece;
+  ta.value = cur + piece;
+  ta.scrollTop = ta.scrollHeight;
+}
+
+async function transcribeAudioWithGemini(blob, mimeType){
+  const apiKey = getApiKey();
+  if (!apiKey) throw {code: 'no_key', message: 'Falta la API Key de Gemini para transcribir audio.'};
+  const model = await resolveGeminiModel(apiKey);
+  const base64Data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || '');
+      const idx = res.indexOf(',');
+      resolve(idx !== -1 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+
+  const cleanMime = (mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const body = {
+    contents: [{
+      parts: [
+        {text: 'Transcribí literalmente en español de Argentina el audio dictado por un técnico de control de plagas. Respondé únicamente con la transcripción exacta, con puntuación natural y números en cifras si menciona estaciones, sin comentarios adicionales.'},
+        {inline_data: {mime_type: cleanMime, data: base64Data}}
+      ]
+    }],
+    generationConfig: {temperature: 0.1}
+  };
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok){
+    const errMsg = data?.error?.message || `HTTP ${resp.status}`;
+    throw {code: 'api_error', message: errMsg};
+  }
+  return data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
 }
 
 function stopDictation(){
   manualStop = true;
-  if (rec && isListening){
+  if (dictMode === 'speech' && rec){
     try { rec.stop(); } catch (_) {}
+  } else if (dictMode === 'audio' && mediaRec && mediaRec.state !== 'inactive'){
+    try { mediaRec.stop(); } catch (_) {}
   }
 }
 
-if (!SpeechRec){
-  Object.keys(DICT_FIELDS).forEach(k => { $(k).hidden = true; });
-  $('puntos-hint').textContent = 'Tu navegador no soporta dictado directo; podés escribir las estaciones acá abajo.';
-} else {
-  rec = new SpeechRec();
-  rec.lang = 'es-AR';
-  rec.continuous = true;
-  rec.interimResults = true;
+/* Modo 1: Grabación directa de audio + transcripción Gemini (ideal para iOS Safari, Chrome iOS y fallbacks) */
+async function startAudioSession(key){
+  const f = DICT_FIELDS[key];
+  const m = $(f.msg);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){
+    m.textContent = 'Este navegador no permite acceso al micrófono. Probá en Safari o Chrome actualizado.';
+    dictCur = null;
+    return;
+  }
+  try {
+    setMicVisual(key, 'starting', 'Abriendo micrófono…');
+    mediaStream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
+    let chosenType = '';
+    if (MediaRecorder.isTypeSupported){
+      chosenType = candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    }
+    audioChunks = [];
+    mediaRec = chosenType ? new MediaRecorder(mediaStream, {mimeType: chosenType}) : new MediaRecorder(mediaStream);
+    const actualMime = mediaRec.mimeType || chosenType || 'audio/mp4';
 
-  rec.onstart = () => {
+    mediaRec.ondataavailable = e => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRec.onstart = () => {
+      dictMode = 'audio';
+      isListening = true;
+      setMicVisual(key, 'listening');
+      $(f.partial).textContent = 'Grabando voz… Hablá normal y tocá el botón azul para finalizar.';
+    };
+
+    mediaRec.onstop = async () => {
+      isListening = false;
+      dictMode = 'none';
+      if (mediaStream){
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      const blob = new Blob(audioChunks, {type: actualMime});
+      audioChunks = [];
+      if (blob.size < 400){
+        $(f.partial).textContent = '';
+        setMicVisual(key, 'idle');
+        if (dictCur === key) dictCur = null;
+        return;
+      }
+      setMicVisual(key, 'finishing');
+      $(f.partial).textContent = 'Procesando audio…';
+      try {
+        const text = await transcribeAudioWithGemini(blob, actualMime);
+        if (text){
+          appendDictatedText($(f.ta), text);
+        } else {
+          m.textContent = 'No se detectó voz clara en la grabación. Probá acercándote al micrófono.';
+        }
+      } catch (err) {
+        m.textContent = (err && err.code === 'no_key')
+          ? 'Guardá tu API Key de Gemini arriba para transcribir el audio en iPhone.'
+          : 'No se pudo transcribir el audio' + (err && err.message ? ` (${err.message})` : '.');
+      } finally {
+        $(f.partial).textContent = '';
+        setMicVisual(key, 'idle');
+        if (dictCur === key) dictCur = null;
+        if (key === 'mic-puntos' && $('f-dictado-puntos').value.trim()){
+          cargarPuntosDictados(true);
+        }
+      }
+    };
+
+    mediaRec.start();
+  } catch (err) {
+    if (mediaStream){
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    setMicVisual(key, 'idle');
+    dictCur = null;
+    m.textContent = 'No se pudo acceder al micrófono. Verificá los permisos de la página (requiere HTTPS).';
+  }
+}
+
+/* Modo 2: Web Speech API en vivo (Android Chrome / Desktop) con instancia limpia por toque */
+function startSpeechSession(key){
+  if (!SpeechRec){
+    startAudioSession(key);
+    return;
+  }
+  if (rec){
+    try { rec.abort(); } catch (_) {}
+    rec = null;
+  }
+
+  const instance = new SpeechRec();
+  instance.lang = 'es-AR';
+  instance.continuous = !isMobile;
+  instance.interimResults = true;
+  instance.maxAlternatives = 1;
+
+  instance.onstart = () => {
+    dictMode = 'speech';
     isListening = true;
-    setMicVisual(dictCur, true);
+    setMicVisual(key, 'listening');
   };
 
-  rec.onresult = (event) => {
-    if (!dictCur) return;
-    const f = DICT_FIELDS[dictCur];
+  instance.onresult = (event) => {
+    if (dictCur !== key) return;
+    const f = DICT_FIELDS[key];
     const ta = $(f.ta);
     let interim = '';
     let finalChunk = '';
@@ -529,73 +681,87 @@ if (!SpeechRec){
       if (event.results[i].isFinal) finalChunk += transcript;
       else interim += transcript;
     }
-    if (finalChunk){
-      const cur = ta.value;
-      let piece = finalChunk.trim();
-      if (piece){
-        if (!cur.trim()) piece = piece.charAt(0).toUpperCase() + piece.slice(1);
-        else if (!/\s$/.test(cur)) piece = ' ' + piece;
-        ta.value = cur + piece;
-        ta.scrollTop = ta.scrollHeight;
-      }
-    }
+    if (finalChunk) appendDictatedText(ta, finalChunk);
     $(f.partial).textContent = interim ? `Escuchando: "${interim}"` : '';
   };
 
-  rec.onerror = (event) => {
-    if (!dictCur) return;
-    const m = $(DICT_FIELDS[dictCur].msg);
+  instance.onerror = (event) => {
+    if (dictCur !== key) return;
+    const m = $(DICT_FIELDS[key].msg);
     m.className = 'dict-msg';
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed'){
       manualStop = true;
-      m.textContent = 'Permiso de micrófono denegado. Habilitalo en el candado/configuración del navegador (requiere HTTPS o localhost).';
+      m.textContent = 'Permiso de micrófono denegado. Habilitalo en los ajustes del navegador.';
     } else if (event.error === 'no-speech'){
-      // Pausa breve al hablar: ignorar
-    } else if (event.error === 'network'){
-      manualStop = true;
-      m.textContent = 'Error de red en el reconocimiento de voz del navegador.';
+      // Pausa breve al hablar: onend reinicia si no fue parada manual
     } else if (event.error !== 'aborted'){
-      m.textContent = 'Error de micrófono (' + event.error + '). Probá de nuevo.';
+      // Si falla el reconocimiento nativo, conmutar automáticamente a grabación de audio
+      manualStop = true;
+      rec = null;
+      isListening = false;
+      dictMode = 'none';
+      if (getApiKey()){
+        startAudioSession(key);
+        return;
+      }
+      m.textContent = 'Error en dictado de voz (' + event.error + '). Probá de nuevo.';
     }
   };
 
-  rec.onend = () => {
+  instance.onend = () => {
     isListening = false;
-    const finishedKey = dictCur;
-    if (!manualStop && finishedKey){
-      try { rec.start(); return; } catch (_) {}
+    rec = null;
+    if (!manualStop && dictCur === key){
+      setTimeout(() => {
+        if (!manualStop && dictCur === key) startSpeechSession(key);
+      }, 120);
+      return;
     }
-    if (finishedKey){
-      const f = DICT_FIELDS[finishedKey];
-      $(f.partial).textContent = '';
-      setMicVisual(finishedKey, false);
-    }
-    dictCur = null;
-    if (finishedKey === 'mic-puntos' && $('f-dictado-puntos').value.trim()){
+    dictMode = 'none';
+    const f = DICT_FIELDS[key];
+    $(f.partial).textContent = '';
+    setMicVisual(key, 'idle');
+    if (dictCur === key) dictCur = null;
+    if (key === 'mic-puntos' && $('f-dictado-puntos').value.trim()){
       cargarPuntosDictados(true);
     }
   };
 
-  Object.keys(DICT_FIELDS).forEach(k => {
-    $(k).addEventListener('click', () => {
-      if (isListening){
-        const wasSame = (dictCur === k);
-        stopDictation();
-        if (wasSame) return;
-      }
-      dictCur = k;
-      manualStop = false;
-      const m = $(DICT_FIELDS[k].msg);
-      m.className = 'dict-msg';
-      m.textContent = '';
-      try {
-        rec.start();
-      } catch (err) {
-        m.textContent = 'No se pudo iniciar el micrófono. Verificá los permisos del navegador.';
-      }
-    });
-  });
+  rec = instance;
+  try {
+    instance.start();
+  } catch (err) {
+    if (getApiKey()){
+      startAudioSession(key);
+    } else {
+      $(DICT_FIELDS[key].msg).textContent = 'No se pudo activar el micrófono. Volvé a tocar Dictar.';
+      setMicVisual(key, 'idle');
+      dictCur = null;
+    }
+  }
 }
+
+Object.keys(DICT_FIELDS).forEach(k => {
+  $(k).addEventListener('click', () => {
+    if (isListening || dictCur === k){
+      const wasSame = (dictCur === k);
+      stopDictation();
+      if (wasSame) return;
+    }
+    dictCur = k;
+    manualStop = false;
+    const m = $(DICT_FIELDS[k].msg);
+    m.className = 'dict-msg';
+    m.textContent = '';
+    // En iOS (Safari o Chrome) usamos grabación de audio directa + Gemini porque Web Speech falla o está bloqueado;
+    // en Android/PC usamos Web Speech API en vivo con fallback automático a audio.
+    if (isIOS && getApiKey()){
+      startAudioSession(k);
+    } else {
+      startSpeechSession(k);
+    }
+  });
+});
 
 /* ---------- pestañas ---------- */
 function showTab(name){
